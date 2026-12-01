@@ -20,7 +20,12 @@ export default function Layout() {
   const canManageUsers = isSuperAdmin || user?.role === 'org_admin';
   const nav = [
     ...NAV_BASE,
-    ...(canManageUsers ? [{ to: '/users', label: 'Users', end: false }] : []),
+    ...(canManageUsers
+      ? [
+          { to: '/users', label: 'Users', end: false },
+          { to: '/api-keys', label: 'API keys', end: false },
+        ]
+      : []),
     ...(isSuperAdmin
       ? [
           { to: '/rentals', label: 'Ad rentals', end: false },

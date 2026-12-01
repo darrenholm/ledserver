@@ -1,6 +1,7 @@
 import { api } from './client';
 import type {
   AdminRental,
+  ApiKey,
   ArtworkUploadResponse,
   CreateRentalResponse,
   Device,
@@ -64,6 +65,12 @@ export const users = {
   resendInvite: (id: string) =>
     api<UserInviteSendResult>(`/users/invites/${id}/resend`, { method: 'POST' }),
   revokeInvite: (id: string) => api<void>(`/users/invites/${id}`, { method: 'DELETE' }),
+};
+
+export const apiKeys = {
+  list: () => api<ApiKey[]>('/api-keys'),
+  create: (name: string) => api<ApiKey>('/api-keys', { body: { name } }),
+  revoke: (id: string) => api<void>(`/api-keys/${id}`, { method: 'DELETE' }),
 };
 
 export const organizations = {

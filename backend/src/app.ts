@@ -18,6 +18,7 @@ import publicRentalsRouter from './routes/publicRentals';
 import rentalsRouter from './routes/rentals';
 import adContractsRouter from './routes/adContracts';
 import clientsRouter from './routes/clients';
+import apiKeysRouter from './routes/apiKeys';
 
 const MEDIA_FILES_DIR = path.join(process.cwd(), 'media', 'uploads');
 // The frontend build is copied here by the Dockerfile; absent in local dev.
@@ -70,6 +71,7 @@ export function createApp(): express.Express {
   api.use('/auth', authRouter);
   api.use('/organizations', orgsRouter);
   api.use('/users', usersRouter);
+  api.use('/api-keys', apiKeysRouter);                 // long-lived keys for scripts
   api.use('/devices', devicesRouter);
   api.use('/playlists', playlistsRouter);
   api.use('/media', mediaRouter);

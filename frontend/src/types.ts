@@ -309,3 +309,14 @@ export interface ArtworkUploadResponse {
   dimensions: { width: number; height: number } | null;
   artworkUrl: string;
 }
+
+/** Long-lived API key (for scripts/automation). `key` is present only right after creation. */
+export interface ApiKey {
+  id: string;
+  name: string;
+  key_prefix: string;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+  key?: string;
+}

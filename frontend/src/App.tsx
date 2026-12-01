@@ -17,6 +17,7 @@ import PlaylistDetail from './pages/PlaylistDetail';
 import Logs from './pages/Logs';
 import Organizations from './pages/Organizations';
 import Users from './pages/Users';
+import ApiKeys from './pages/ApiKeys';
 import Rent from './pages/Rent';
 import RentDisplay from './pages/RentDisplay';
 import RentOrder from './pages/RentOrder';
@@ -95,6 +96,14 @@ export default function App() {
             element={
               <RequireOrgAdmin>
                 <Users />
+              </RequireOrgAdmin>
+            }
+          />
+          <Route
+            path="api-keys"
+            element={
+              <RequireOrgAdmin>
+                <ApiKeys />
               </RequireOrgAdmin>
             }
           />

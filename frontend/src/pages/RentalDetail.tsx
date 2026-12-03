@@ -268,6 +268,22 @@ export default function RentalDetail() {
                   Mark paid
                 </button>
               </div>
+              <div className="row" style={{ gap: 8, marginTop: 8 }}>
+                <button
+                  className="danger"
+                  disabled={busy}
+                  onClick={() => {
+                    if (window.confirm('Cancel this unpaid booking? It will be marked cancelled. No email is sent.')) {
+                      action(() => rentalsApi.cancel(rental.id));
+                    }
+                  }}
+                >
+                  Cancel booking
+                </button>
+                <span className="muted" style={{ fontSize: 12 }}>
+                  For test or abandoned bookings. Nothing was paid and nothing is on the sign. No email is sent.
+                </span>
+              </div>
               <div className="muted" style={{ fontSize: 12 }}>
                 Marking as paid moves the booking into the review queue and emails you the artwork preview with approve/reject buttons.
               </div>

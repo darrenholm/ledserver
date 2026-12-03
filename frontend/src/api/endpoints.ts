@@ -249,6 +249,8 @@ export const rentals = {
   reject: (id: string, notes?: string) =>
     api<AdminRental>(`/rentals/${id}/reject`, { body: { notes } }),
   republish: (id: string) => api<AdminRental>(`/rentals/${id}/republish`, { body: {} }),
+  /** Cancel an unpaid booking. No email is sent. */
+  cancel: (id: string) => api<{ ok: true }>(`/rentals/${id}/cancel`, { body: {} }),
   reschedule: (id: string, args: { startDate?: string; endDate?: string; startTime?: string; endTime?: string }) =>
     api<AdminRental>(`/rentals/${id}/schedule`, { method: 'PATCH', body: args }),
   /** In-place artwork swap. Updates the rental's media_id, republishes, mirrors to L:\. */

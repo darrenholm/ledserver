@@ -6,6 +6,7 @@ import { organizations as orgsApi } from '../api/endpoints';
 import type { Organization } from '../types';
 
 const NAV_BASE = [
+  { to: '/front-desk', label: 'Front desk', end: false },
   { to: '/', label: 'Dashboard', end: true },
   { to: '/devices', label: 'Devices' },
   { to: '/media', label: 'Media' },

@@ -122,12 +122,38 @@ const SMALL_BTN: CSSProperties = {
 
 function SignCard({ device, adsRunning }: { device: Device; adsRunning: number }) {
   const [shot, setShot] = useState<string | null>(null);
+  const [shotAt, setShotAt] = useState<string | null>(null);
+  const [shotBroken, setShotBroken] = useState(false);
+  // Live check: the online flag on the device row is only refreshed when
+  // someone opens the sign, so ask the sign directly instead of trusting it.
+  const [live, setLive] = useState<'checking' | 'on' | 'off' | 'unknown'>('checking');
+  const [checkedAt, setCheckedAt] = useState<string | null>(device.last_seen_at);
+
   useEffect(() => {
     devicesApi
       .getScreenshot(device.id)
-      .then((r) => setShot(r.url))
+      .then((r) => {
+        setShot(r.url);
+        setShotAt(r.at);
+      })
       .catch(() => undefined);
+    devicesApi
+      .status(device.id)
+      .then((s) => {
+        setLive(s.online ? 'on' : 'off');
+        setCheckedAt(new Date().toISOString());
+      })
+      .catch(() => setLive('unknown'));
   }, [device.id]);
+
+  const pill =
+    live === 'checking'
+      ? { cls: '', text: 'Checking…', style: { background: 'var(--surface-2)', color: 'var(--text-dim)' } }
+      : live === 'on'
+        ? { cls: 'online', text: 'Online', style: {} }
+        : live === 'off'
+          ? { cls: 'offline', text: 'Offline', style: {} }
+          : { cls: 'offline', text: "Couldn't reach", style: {} };
 
   return (
     <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14, borderRadius: 12 }}>
@@ -136,8 +162,8 @@ function SignCard({ device, adsRunning }: { device: Device; adsRunning: number }
           <h3 style={{ margin: 0, fontSize: 18 }}>{device.name}</h3>
           {device.location && <div className="muted">{device.location}</div>}
         </div>
-        <span className={`pill ${device.online ? 'online' : 'offline'}`} style={{ fontSize: 13 }}>
-          {device.online ? 'On and playing' : 'Not responding'}
+        <span className={`pill ${pill.cls}`} style={{ fontSize: 13, ...pill.style }}>
+          {pill.text}
         </span>
       </div>
       <div
@@ -152,12 +178,22 @@ function SignCard({ device, adsRunning }: { device: Device; adsRunning: number }
           overflow: 'hidden',
         }}
       >
-        {shot ? (
-          <img src={shot} alt={`Last picture of ${device.name}`} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+        {shot && !shotBroken ? (
+          <img
+            src={shot}
+            alt={`Last picture of ${device.name}`}
+            onError={() => setShotBroken(true)}
+            style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+          />
         ) : (
-          <span className="muted">No picture yet — open the sign to take one</span>
+          <span className="muted" style={{ textAlign: 'center', padding: 12 }}>
+            {shot ? 'Picture has expired' : 'No picture yet'} — open the sign and click “See what’s on screen”
+          </span>
         )}
       </div>
+      {shot && !shotBroken && shotAt && (
+        <div className="muted" style={{ marginTop: -8 }}>Picture taken {ago(shotAt)}</div>
+      )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
         <div>
           <div className="muted">Ads running</div>
@@ -171,7 +207,7 @@ function SignCard({ device, adsRunning }: { device: Device; adsRunning: number }
         </div>
         <div>
           <div className="muted">Last checked in</div>
-          <div style={{ fontWeight: 600, fontSize: 16 }}>{ago(device.last_seen_at)}</div>
+          <div style={{ fontWeight: 600, fontSize: 16 }}>{live === 'checking' ? '…' : ago(checkedAt)}</div>
         </div>
       </div>
       <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>

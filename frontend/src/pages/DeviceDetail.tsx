@@ -681,6 +681,8 @@ export default function DeviceDetail() {
       .get(id)
       .then((d) => {
         setDevice(d);
+        // Start the manual slider at what the sign is actually set to, not a fixed 80%.
+        if (d.last_applied_brightness != null) setBrightness(d.last_applied_brightness);
         setBForm(deviceToBrightnessForm(d));
         setOffForm(deviceToOffForm(d));
         setRForm(deviceToRentalForm(d));

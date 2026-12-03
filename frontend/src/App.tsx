@@ -8,6 +8,7 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import SsoFromShop from './pages/SsoFromShop';
 import Dashboard from './pages/Dashboard';
+import FrontDesk from './pages/FrontDesk';
 import Devices from './pages/Devices';
 import DeviceDetail from './pages/DeviceDetail';
 import DevicesBulkImport from './pages/DevicesBulkImport';
@@ -77,6 +78,7 @@ export default function App() {
           }
         >
           <Route index element={<Dashboard />} />
+          <Route path="front-desk" element={<FrontDesk />} />
           <Route path="devices" element={<Devices />} />
           <Route
             path="devices/bulk-import"

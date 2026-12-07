@@ -69,6 +69,31 @@ export async function rentalExpiryTick(): Promise<void> {
   }
 }
 
+/**
+ * Bring 'expired' rentals back to life after their end_date has been pushed
+ * into the future (Edit dates on an ad, or a contract extension). The tick
+ * above only ever moves rentals INTO 'expired', so without this an extended
+ * ad stays expired forever. Goes to 'active' if it has started, otherwise
+ * 'approved' (the tick promotes it on its start date).
+ *
+ * Note: if the screen is a VNNOX device, the tick already unpublished the
+ * program when it expired — use Republish on the device to push it back.
+ */
+export async function reactivateExtendedRentals(where: string, params: unknown[]): Promise<number> {
+  const { rowCount } = await query(
+    `UPDATE rentals
+        SET status = CASE WHEN start_date IS NULL OR start_date <= CURRENT_DATE
+                          THEN 'active' ELSE 'approved' END,
+            updated_at = NOW()
+      WHERE status = 'expired'
+        AND end_date IS NOT NULL
+        AND end_date >= CURRENT_DATE
+        AND (${where})`,
+    params,
+  );
+  return rowCount ?? 0;
+}
+
 let timer: NodeJS.Timeout | null = null;
 
 export function startRentalExpiryCron(): void {

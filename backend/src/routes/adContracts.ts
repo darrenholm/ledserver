@@ -4,6 +4,7 @@ import { query } from '../db';
 import { authRequired, requireRole } from '../middleware/auth';
 import { orgClause } from '../services/scope';
 import { mirrorRentalArtwork } from '../services/artworkMirror';
+import { reactivateExtendedRentals } from '../services/rentalExpiry';
 import { sendCustomerActivationViaShopApi, lookupClientViaShopApi, ShopApiError } from '../services/shopApiClient';
 
 /**
@@ -259,8 +260,8 @@ router.patch('/:id', requireRole('super_admin', 'org_admin'), async (req, res) =
 
   // Confirm contract is in scope.
   const { clause, params } = orgClause(req, 'd.organization_id', 2);
-  const ex = await query<{ contract_type: string }>(
-    `SELECT c.contract_type FROM ad_contracts c
+  const ex = await query<{ contract_type: string; end_date: string | null }>(
+    `SELECT c.contract_type, c.end_date::text AS end_date FROM ad_contracts c
      JOIN devices d ON d.id = c.device_id
      WHERE c.id = $1 ${clause}`,
     [req.params.id, ...params],
@@ -315,6 +316,27 @@ router.patch('/:id', requireRole('super_admin', 'org_admin'), async (req, res) =
     `UPDATE ad_contracts SET ${sets.join(', ')} WHERE id = $${i} RETURNING ${COLS.replace(/c\./g, '')}`,
     values,
   );
+
+  // Extending (or shortening) the contract moves its ads along with it:
+  // any ad that ended on the old contract end date gets the new one.
+  // Ads with their own, different end date are left alone (e.g. a weekly
+  // ad that was swapped out for new artwork).
+  const oldEnd = ex.rows[0].end_date;
+  if (data.endDate && oldEnd && data.endDate !== oldEnd) {
+    await query(
+      `UPDATE rentals
+          SET end_date = $1::date,
+              duration_days = CASE WHEN start_date IS NULL THEN duration_days
+                                   ELSE GREATEST(1, $1::date - start_date) END,
+              updated_at = NOW()
+        WHERE contract_id = $2 AND end_date = $3::date`,
+      [data.endDate, req.params.id, oldEnd],
+    );
+  }
+  if (data.endDate || data.status === 'active') {
+    await reactivateExtendedRentals('contract_id = $1', [req.params.id]);
+  }
+
   res.json(rows[0]);
 });
 

@@ -159,6 +159,9 @@ export const media = {
     return api<Media>('/media', { formData: fd });
   },
   remove: (id: string) => api<void>(`/media/${id}`, { method: 'DELETE' }),
+  /** Change the name shown in the app. The file itself is untouched. */
+  rename: (id: string, originalName: string) =>
+    api<Media>(`/media/${id}`, { method: 'PATCH', body: { originalName } }),
   /**
    * Compose a text slide and insert as a new media row. Same renderer
    * the customer rental booking uses, so what admin makes here is

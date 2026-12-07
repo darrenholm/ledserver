@@ -6,6 +6,7 @@ import { authRequired, requireRole } from '../middleware/auth';
 import { rentalApprovedEmail, rentalRejectedEmail, sendEmail } from '../services/email';
 import { publishApprovedAdToVnnox } from '../services/rentalPublisher';
 import { mirrorRentalArtwork } from '../services/artworkMirror';
+import { reactivateExtendedRentals } from '../services/rentalExpiry';
 import { lookupClientViaShopApi, setClientTrustViaShopApi, ShopApiError } from '../services/shopApiClient';
 
 /**
@@ -595,10 +596,13 @@ router.patch('/:id/schedule', authRequired, requireRole('super_admin'), async (r
   sets.push(`updated_at = NOW()`);
   values.push(req.params.id);
 
-  const { rows } = await query<RentalRow>(
-    `UPDATE rentals SET ${sets.join(', ')} WHERE id = $${i} RETURNING *`,
+  await query(
+    `UPDATE rentals SET ${sets.join(', ')} WHERE id = $${i}`,
     values,
   );
+  // Pushing the end date into the future un-expires the ad.
+  await reactivateExtendedRentals('id = $1', [req.params.id]);
+  const { rows } = await query<RentalRow>(`SELECT * FROM rentals WHERE id = $1`, [req.params.id]);
   res.json(rows[0]);
 });
 

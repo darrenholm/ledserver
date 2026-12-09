@@ -415,6 +415,8 @@ const updateSchema = z.object({
   durationMs: z.number().int().positive().optional(),
   widthPx: z.number().int().positive().optional(),
   heightPx: z.number().int().positive().optional(),
+  /** Display name only; the stored file and its URL don't change. */
+  originalName: z.string().trim().min(1).max(255).regex(/^[^\\/:*?"<>|]+$/, 'no \\ / : * ? " < > | in names').optional(),
 });
 
 router.patch('/:id', requireOrgRole('org_admin', 'org_operator'), async (req, res) => {
@@ -422,6 +424,7 @@ router.patch('/:id', requireOrgRole('org_admin', 'org_operator'), async (req, re
   const fields: string[] = [];
   const values: unknown[] = [];
   let i = 1;
+  if (data.originalName !== undefined) { fields.push(`original_name = $${i++}`); values.push(data.originalName); }
   if (data.metadata !== undefined) { fields.push(`metadata = $${i++}`); values.push(data.metadata); }
   if (data.durationMs !== undefined) { fields.push(`duration_ms = $${i++}`); values.push(data.durationMs); }
   if (data.widthPx !== undefined) { fields.push(`width_px = $${i++}`); values.push(data.widthPx); }

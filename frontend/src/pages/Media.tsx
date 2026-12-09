@@ -79,6 +79,20 @@ export default function MediaPage() {
     }
   };
 
+  const onRename = async (m: Media) => {
+    const name = prompt('New name for this file:', m.original_name)?.trim();
+    if (!name || name === m.original_name) return;
+    setErr(null);
+    setInfo(null);
+    try {
+      await mediaApi.rename(m.id, name);
+      setInfo(`Renamed to "${name}".`);
+      refresh();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+
   const onBackfill = async () => {
     setBackfilling(true);
     setErr(null);
@@ -176,7 +190,8 @@ export default function MediaPage() {
                 <td>{m.mime_type}</td>
                 <td>{fmtSize(Number(m.size_bytes))}</td>
                 <td className="muted">{new Date(m.created_at).toLocaleString()}</td>
-                <td>
+                <td style={{ whiteSpace: 'nowrap' }}>
+                  <button className="secondary" onClick={() => onRename(m)} style={{ marginRight: 6 }}>Rename</button>
                   <button className="danger" onClick={() => onDelete(m.id)}>Delete</button>
                 </td>
               </tr>

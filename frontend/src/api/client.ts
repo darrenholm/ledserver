@@ -1,6 +1,7 @@
 const BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 const TOKEN_KEY = 'novastar.token';
 const ORG_SCOPE_KEY = 'novastar.orgScope';
+export const SESSION_EXPIRED_EVENT = 'novastar:session-expired';
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -50,6 +51,14 @@ export async function api<T>(
   const text = await res.text();
   const data = text ? JSON.parse(text) : undefined;
   if (!res.ok) {
+    // Saved login expired or no longer valid: clear it so the app shows the
+    // login page. Only when we actually sent a token — a wrong password on
+    // the login form is also a 401 and must not trigger this.
+    if (res.status === 401 && token) {
+      setToken(null);
+      setOrgScope(null);
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+    }
     // Prefer the most detailed message available: backend may return
     //   { error: 'coex', code: 'DEVICE_ERROR', message: 'device sn=... not found' }
     // or { error: 'validation', issues: [...] }

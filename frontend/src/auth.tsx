@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { auth as authApi } from './api/endpoints';
-import { getToken, setOrgScope, setToken } from './api/client';
+import { getToken, setOrgScope, setToken, SESSION_EXPIRED_EVENT } from './api/client';
 import type { AuthUser } from './types';
 
 interface AuthCtx {
@@ -29,14 +29,38 @@ function decodeUser(token: string): AuthUser | null {
   }
 }
 
+function isExpired(token: string): boolean {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const t = getToken();
-    if (t) setUser(decodeUser(t));
+    if (t) {
+      // A saved login older than its expiry (12h by default) is rejected by
+      // the backend with "invalid token". Drop it here so the user lands on
+      // the login page instead of a page full of errors.
+      if (isExpired(t)) {
+        setToken(null);
+        setOrgScope(null);
+      } else {
+        setUser(decodeUser(t));
+      }
+    }
     setLoading(false);
+
+    // Any API call that comes back 401 (expired / bad token) signs us out.
+    const onExpired = () => setUser(null);
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
   const login = async (username: string, password: string) => {

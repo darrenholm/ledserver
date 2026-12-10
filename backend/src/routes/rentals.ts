@@ -616,6 +616,23 @@ router.post('/:id/reject', authRequired, requireRole('super_admin'), async (req,
   res.json(r);
 });
 
+// Cancel an unpaid booking (test bookings, abandoned checkouts). Only
+// pending_payment: nothing has been paid and nothing is on a sign, so there
+// is nothing to refund or unpublish. No email is sent.
+router.post('/:id/cancel', authRequired, requireRole('super_admin'), async (req, res) => {
+  const { rows } = await query<{ id: string }>(
+    `UPDATE rentals SET status = 'cancelled', updated_at = NOW()
+      WHERE id = $1 AND status = 'pending_payment'
+      RETURNING id`,
+    [req.params.id],
+  );
+  if (rows.length === 0) {
+    res.status(404).json({ error: 'only unpaid bookings can be cancelled here' });
+    return;
+  }
+  res.json({ ok: true });
+});
+
 // --- Email button targets: token-signed approve/reject (no login) ---
 // These are GET because they're clicked from an email link. They return a
 // minimal HTML page since the user lands here from email, not from the SPA.
